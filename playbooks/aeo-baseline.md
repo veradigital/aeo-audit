@@ -17,6 +17,9 @@ Production pages must not carry `noindex`, `none`, `nosnippet`, or
 - `noindex` keeps the URL out of Google Search entirely.
 - `nosnippet` and `max-snippet:0` block Google AI Overviews, AI Mode,
   and the normal snippet.
+- `data-nosnippet` and a positive `max-snippet` are allowed. On a
+  paywalled page, pair paywalled structured data with one of those so a
+  snippet can still appear.
 - Google Search ignores `/llms.txt`. It does not use FAQPage, special
   AI markup, or `/llms.txt` to decide AI Overviews.
 
@@ -31,10 +34,14 @@ Canonicals must use the public domain, not a preview host.
 - Claude-SearchBot, Claude-User
 - PerplexityBot, Perplexity-User
 
-A `Disallow` on GPTBot, ClaudeBot, or Google-Extended only limits
-**training**. It does not remove the site from Google AI Overviews.
-Do not add named `Allow` lines as a feature — `User-agent: *` already
-allows.
+A `Disallow` on GPTBot or ClaudeBot limits training. A `Disallow` on
+Google-Extended limits training and grounding in non-Search products
+such as the Gemini app. None of those remove the site from Google
+Search, AI Overviews, or AI Mode. Do not add `Google-Extended` to leave
+AI Overviews. The Search Console generative AI control is that switch.
+Do not add a `GoogleOther` or `Google-CloudVertexBot` block as a Search
+setting. Do not add named `Allow` lines as a feature — `User-agent: *`
+already allows.
 
 See also: `aeo-audit audit` Layer 1 "Answer crawlers not blocked" gate.
 

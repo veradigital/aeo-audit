@@ -83,7 +83,7 @@ A single number hides a failed `noindex` behind a long list of passes. Each chec
 
 ### Which crawlers matter?
 
-Answer crawlers (the ones that fetch a page to cite it) are not the same as training crawlers. Blocking a training crawler can be a pass. Blocking every crawler with `Disallow: /` fails the answer-crawler check. The bot lists are in the audit output.
+Answer crawlers (the ones that fetch a page to cite it) are not the same as training crawlers. Blocking GPTBot or ClaudeBot is a warning. Blocking Google-Extended is a warning too: it limits training and grounding in non-Search products such as the Gemini app, and it does not remove AI Overviews. Blocking every crawler with `Disallow: /` fails the answer-crawler check. The bot lists are in the audit output.
 
 ### Does Google use llms.txt?
 

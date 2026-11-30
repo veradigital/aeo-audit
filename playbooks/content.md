@@ -61,6 +61,10 @@ Match the source. Do not rewrite it in pieces.
 
 If the slug changes, add a 301 from the old URL to the new one and update links on other pages.
 
+## Dates
+
+Do not change the visible date, `datePublished`, or `dateModified` unless the content substantially changed. Updating a fact is a substantial change. A typo, a schema fix, or a title tweak is not. Google uses that date when it chooses which page to cite in a generative AI response.
+
 ## Claim lock
 
 Keep a 10-line fact block in `reports/<slug>/facts.md` (NAP, metrics, compatibility, money URL). Every edit is checked against it. Homepage and article metrics must match.
