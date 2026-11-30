@@ -5,7 +5,7 @@ Audit first. Then change the live site. Do not scaffold a new Next app unless th
 ## Order
 
 1. **Stop the leaks** — staging hosts out of `llms.txt`, JSON-LD `@id`, canonicals, internal links.
-2. **Stay snippet-eligible** — no `nosnippet`, no `max-snippet:0`. In Search Console, Settings → Search generative AI stays on include.
+2. **Stay snippet-eligible** — no `nosnippet`, no `max-snippet:0`. In Search Console, Settings → Search generative AI stays on include. Do not add a `Google-Extended` disallow to leave AI Overviews. That token limits training and grounding in non-Search products such as the Gemini app. It does not remove Google Search, AI Overviews, or AI Mode.
 3. **Tell the truth in the chrome** — title, meta, H1, org/product schema. Schema is for rich results and entity clarity. It is not an AI Overview switch.
 4. **Give the non-Google engines a brief** — hand-authored `/llms.txt`. Google Search does not read it.
 5. **Give readers answers on pages that already rank** — one visible FAQ, matching FAQPage once. Do not publish a new URL for every related query.
@@ -19,6 +19,9 @@ Audit first. Then change the live site. Do not scaffold a new Next app unless th
 - One canonical FAQ URL. Do not emit FAQPage on Contact as well.
 - Never `aggregateRating` copied from reviews.
 - Prefer editing the CMS / theme / SEO plugin the site already has.
+- Do not change the visible date, `datePublished`, or `dateModified` unless the content substantially changed. A typo, a schema fix, or a title tweak is not a substantial change. When the facts change, update the page and then the date.
+- On a paywalled page, keep paywalled structured data together with `data-nosnippet` or `max-snippet`. Do not replace that pair with `nosnippet` or `max-snippet:0`.
+- Do not use the Search Console Removals tool to hide a page from AI features only. A removal drops the URL from all of Google Search for about six months.
 - WordPress + Pantheon + Yoast: see [platforms.md](platforms.md). Next/other: same facts, different file.
 
 ## What “done” means for a pass

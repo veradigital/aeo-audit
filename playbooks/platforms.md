@@ -8,7 +8,7 @@ The audit is stack-agnostic. Apply uses whatever door the site already has.
 
 **Host leaks:** Yoast will emit `https://live-{site}.pantheonsite.io/#website` when that host is what WordPress believes is home, or when the graph was generated on a Pantheon URL. Fix `home` / `siteurl` to the public domain, then save Yoast settings on **Live** (not Dev).
 
-**Search Console:** Settings → Search generative AI should stay on include. Then check Performance → Generative AI. The report shows impressions by page, country, and device. It does not show queries, clicks, or CTR. `nosnippet` and `max-snippet:0` block both AI Overviews and the normal snippet.
+**Search Console:** Settings → Search generative AI should stay on include. Then check Performance → Generative AI. The report shows impressions by page, country, and device. It does not show queries, clicks, or CTR. `nosnippet` and `max-snippet:0` block both AI Overviews and the normal snippet. A `Google-Extended` disallow does not turn those features off. It limits training and grounding in non-Search products such as the Gemini app. When an edit does not substantially change the page, restore the previous modified date. WordPress updates that date on every save.
 
 **llms.txt:** Useful for ChatGPT, Perplexity, and Claude. Google Search ignores it. Yoast 25.3+ writes a physical file and refreshes weekly. On Pantheon Live the codebase is read-only, so the file is often a Dev leftover (Dev permalinks, duplicate dump, pattern categories). Do this instead:
 

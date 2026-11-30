@@ -63,6 +63,14 @@ class SnippetTests(unittest.TestCase):
         html = '<meta name="googlebot" content="none">'
         self.assertTrue(snippet_block_reasons({}, html))
 
+    def test_data_nosnippet_does_not_block(self):
+        html = "<p>Visible <span data-nosnippet>hidden</span></p>"
+        self.assertEqual(snippet_block_reasons({}, html), [])
+
+    def test_positive_max_snippet_does_not_block(self):
+        html = '<meta name="robots" content="max-snippet:20">'
+        self.assertEqual(snippet_block_reasons({}, html), [])
+
 
 class RobotsTests(unittest.TestCase):
     def test_star_allow_is_enough(self):
@@ -80,6 +88,30 @@ class RobotsTests(unittest.TestCase):
         text = "User-agent: *\nAllow: /\n\nUser-agent: GPTBot\nDisallow: /\n\nUser-agent: Google-Extended\nDisallow: /\n"
         self.assertEqual(bots_blocked(text, SEARCH_BOTS), [])
         self.assertIn("GPTBot", bots_blocked(text, TRAINING_BOTS))
+
+    def test_googleother_is_not_a_search_gate(self):
+        self.assertNotIn("GoogleOther", SEARCH_BOTS)
+        self.assertNotIn("Google-CloudVertexBot", SEARCH_BOTS)
+        self.assertNotIn("GoogleOther", TRAINING_BOTS)
+        text = "User-agent: GoogleOther\nDisallow: /\n\nUser-agent: Google-CloudVertexBot\nDisallow: /\n"
+        self.assertEqual(bots_blocked(text, SEARCH_BOTS), [])
+        self.assertEqual(bots_blocked(text, TRAINING_BOTS), [])
+
+    def test_google_extended_warning_names_non_search_grounding(self):
+        from aeo_audit.audit import _ai_bots_check
+        from aeo_audit.http import Fetch
+
+        robots = Fetch(
+            url="https://example.com/robots.txt",
+            status=200,
+            final_url="https://example.com/robots.txt",
+            headers={},
+            body="User-agent: *\nAllow: /\n\nUser-agent: Google-Extended\nDisallow: /\n",
+        )
+        check = _ai_bots_check(robots)
+        self.assertEqual(check.status, "warn")
+        self.assertIn("Gemini app", check.impact)
+        self.assertIn("AI Overviews", check.impact)
 
     def test_star_disallow_blocks_search(self):
         text = "User-agent: *\nDisallow: /\n"
