@@ -29,6 +29,7 @@ SEARCH_BOTS = (
 )
 
 # Training opt-out. Blocking these does not remove Google AI Overviews.
+# OAI-AdsBot only checks ChatGPT ad landing pages. Leave it out of both lists.
 TRAINING_BOTS = (
     "GPTBot",
     "ClaudeBot",
