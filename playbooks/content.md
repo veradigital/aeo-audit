@@ -48,6 +48,8 @@ Rotate: comparison · definition · industry proof · how-to that names the prod
 
 Update the 3–5 URLs already in the sitemap that match buyer prompts before writing net-new.
 
+When Search Console Insights shows a generative AI query group with a low impression share on a topic the business sells, revise the existing page that should answer it, or write one non-commodity piece from firsthand experience. Do not add a URL for each query in the group. Do not buy undisclosed mentions. Authentic participation in a forum or review the business already uses is fine. Paid praise without disclosure is not.
+
 ## Source document onto an existing post
 
 Match the source. Do not rewrite it in pieces.
