@@ -19,6 +19,7 @@ Audit first. Then change the live site. Do not scaffold a new Next app unless th
 - One canonical FAQ URL. Do not emit FAQPage on Contact as well.
 - Never `aggregateRating` copied from reviews.
 - Prefer editing the CMS / theme / SEO plugin the site already has.
+- When adding a redirect, keep the query string. Google appends `googsrc=ai-uk` to organic clicks from Search generative AI features for users in the United Kingdom. Stripping it hides those visits from analytics. Do not add the parameter yourself. The Search Console report is the full count.
 - WordPress + Pantheon + Yoast: see [platforms.md](platforms.md). Next/other: same facts, different file.
 
 ## What “done” means for a pass
