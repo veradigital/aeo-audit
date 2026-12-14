@@ -81,6 +81,13 @@ class RobotsTests(unittest.TestCase):
         self.assertEqual(bots_blocked(text, SEARCH_BOTS), [])
         self.assertIn("GPTBot", bots_blocked(text, TRAINING_BOTS))
 
+    def test_ads_bot_is_not_a_search_or_training_gate(self):
+        self.assertNotIn("OAI-AdsBot", SEARCH_BOTS)
+        self.assertNotIn("OAI-AdsBot", TRAINING_BOTS)
+        text = "User-agent: OAI-AdsBot\nDisallow: /\n"
+        self.assertEqual(bots_blocked(text, SEARCH_BOTS), [])
+        self.assertEqual(bots_blocked(text, TRAINING_BOTS), [])
+
     def test_star_disallow_blocks_search(self):
         text = "User-agent: *\nDisallow: /\n"
         self.assertIn("PerplexityBot", bots_blocked(text, SEARCH_BOTS))
