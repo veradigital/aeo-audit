@@ -53,10 +53,19 @@ class PageData:
     word_count: int = 0
     headings: dict[str, list[str]] = field(default_factory=dict)
     redirect_chain: str = ""
+    fetch_error: str = ""
+    body: str = ""
 
 
 def _same_origin(url: str, origin: str) -> bool:
     return urlparse(url).netloc.lower().lstrip("www.") == urlparse(origin).netloc.lower().lstrip("www.")
+
+
+def _scheme_normalize(url: str) -> str:
+    """Return the URL with http:// replaced by https:// for dedup purposes."""
+    if url.startswith("http://"):
+        return "https://" + url[7:]
+    return url
 
 
 def _normalize(url: str) -> str:
@@ -166,6 +175,16 @@ def _is_allowed_by_robots(robots_body: str, path: str) -> bool:
 
 def crawl_page(url: str) -> PageData:
     f = fetch(url)
+
+    if f.status == 0 or (f.error and not f.body.strip()):
+        return PageData(
+            url=url,
+            status=f.status,
+            final_url=f.final_url,
+            fetch_error=f.error or f"HTTP {f.status}",
+            body="",
+        )
+
     title = first_tag(f.body, r"<title[^>]*>(.*?)</title>")
     meta = first_tag(f.body, r'<meta[^>]+name=["\']description["\'][^>]+content=["\'](.*?)["\']')
     if not meta:
@@ -197,6 +216,7 @@ def crawl_page(url: str) -> PageData:
         word_count=wc,
         headings=headings,
         redirect_chain=redirect,
+        body=f.body,
     )
 
 
@@ -227,18 +247,19 @@ def crawl_site(
             sitemap_urls_list.extend(found)
 
     for u in sitemap_urls_list:
-        norm = _normalize(u)
+        norm = _normalize(_scheme_normalize(u))
         if norm not in visited and _same_origin(u, origin):
-            queue.append(u)
+            queue.append(_scheme_normalize(u))
 
     for path in site.key_pages:
         full = abs_url(origin, path)
-        if _normalize(full) not in visited:
-            queue.append(full)
+        norm = _normalize(_scheme_normalize(full))
+        if norm not in visited:
+            queue.append(_scheme_normalize(full))
 
     while queue and len(pages) < page_cap:
         url = queue.pop(0)
-        norm = _normalize(url)
+        norm = _normalize(_scheme_normalize(url))
         if norm in visited:
             continue
         visited.add(norm)
@@ -257,9 +278,9 @@ def crawl_site(
             time.sleep(politeness)
 
         for link in page.internal_links:
-            link_norm = _normalize(link)
+            link_norm = _normalize(_scheme_normalize(link))
             if _same_origin(link, origin) and link_norm not in visited:
-                queue.append(link)
+                queue.append(_scheme_normalize(link))
 
     all_urls_set = {_normalize(p.url) for p in pages}
     for page in pages:
@@ -276,11 +297,21 @@ def crawl_site(
 def _generate_checks(pages: list[PageData], site: Site) -> list[Check]:
     checks: list[Check] = []
 
-    titles = Counter(p.title for p in pages if p.title)
-    metas = Counter(p.meta_desc for p in pages if p.meta_desc)
+    titles = Counter(p.title for p in pages if p.title and not p.fetch_error)
+    metas = Counter(p.meta_desc for p in pages if p.meta_desc and not p.fetch_error)
 
     for page in pages:
         prefix = f"crawl:{urlparse(page.url).path}"
+
+        if page.fetch_error:
+            checks.append(Check(
+                prefix + ":fetch-error", "warn",
+                f"{page.url} fetch error",
+                f"Fetch failed: {page.fetch_error}",
+                "Could not retrieve this page; on-page checks skipped.",
+                "Verify the URL is reachable and retry.",
+            ))
+            continue
 
         if page.status >= 400:
             checks.append(Check(prefix + ":status", "fail", f"{page.url} status", f"{page.status}", "Broken page cannot be cited.", "Fix or redirect."))
