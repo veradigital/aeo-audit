@@ -545,6 +545,7 @@ def markdown_schema_report(
     checks: list[Check],
     fetched: list[tuple[str, str, Fetch]],
     validator_notes: str = "",
+    command: str = "aeo-audit",
 ) -> str:
     today = date.today().isoformat()
     lines = [
@@ -591,7 +592,7 @@ def markdown_schema_report(
         "",
         "## After apply",
         "",
-        "Re-run `aeo-audit schema "
+        f"Re-run `{command} schema "
         + site.slug
         + " --write` and re-open both tools. Do not call schema done on extraction only.",
         "",
@@ -604,11 +605,12 @@ def write_schema_report(
     checks: list[Check],
     fetched: list[tuple[str, str, Fetch]],
     validator_notes: str = "",
+    command: str = "aeo-audit",
 ) -> Path:
     folder = data_root() / "reports" / site.slug
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{date.today().isoformat()}-schema.md"
-    path.write_text(markdown_schema_report(site, checks, fetched, validator_notes))
+    path.write_text(markdown_schema_report(site, checks, fetched, validator_notes, command=command))
     return path
 
 

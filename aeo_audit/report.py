@@ -25,16 +25,29 @@ def print_table(site: Site, checks: list[Check]) -> None:
         print(f"{mark:4}  {check.title:<{width}}  {check.evidence}")
 
 
+_KIND_TITLES = {
+    "audit": "AEO audit",
+    "crawl": "Crawl health",
+    "content": "Content quality",
+    "keyphrase": "Focus keyphrase",
+    "consistency": "Entity consistency",
+    "freshness": "Freshness and sitemap hygiene",
+    "jsonld-check": "JSON-LD strict parse",
+}
+
+
 def markdown_report(
     site: Site,
     checks: list[Check],
     extra: str = "",
     command: str = "aeo-audit",
+    kind: str = "audit",
 ) -> str:
     passed, warn, fail = score(checks)
     today = date.today().isoformat()
+    title = _KIND_TITLES.get(kind, kind.replace("-", " ").title())
     lines = [
-        f"# AEO audit — {site.display_name} — {today}",
+        f"# {title} — {site.display_name} — {today}",
         "",
         f"Site: {site.origin}  ",
         f"Stack: {site.stack or 'unknown'}  ",
@@ -90,5 +103,5 @@ def write_report(
     folder.mkdir(parents=True, exist_ok=True)
     slug = kind if kind else "audit"
     path = folder / f"{date.today().isoformat()}-{slug}.md"
-    path.write_text(markdown_report(site, checks, extra, command=command))
+    path.write_text(markdown_report(site, checks, extra, command=command, kind=kind))
     return path
