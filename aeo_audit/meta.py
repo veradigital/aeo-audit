@@ -104,12 +104,15 @@ def _is_page_url(url: str) -> bool:
     return True
 
 
-def crawl_sitemap(site: Site, page_cap: int = 200) -> list[str]:
+def crawl_sitemap(site: Site, page_cap: int = 500) -> list[str]:
     """Fetch sitemap(s) and return all <loc> URLs (HTML pages only).
 
     Discovery order: robots.txt Sitemap: directive, then common paths
     (/sitemap_index.xml, /sitemap.xml, /wp-sitemap.xml).
     Non-page URLs (images, PDFs, XML) are filtered out.
+
+    Pages are prioritised: key_pages first, then top-level pages, then
+    deeper pages.  Bulk archive/event/tag pages come last.
     """
     origin = site.origin
     robots = fetch(abs_url(origin, "/robots.txt"))
@@ -143,7 +146,31 @@ def crawl_sitemap(site: Site, page_cap: int = 200) -> list[str]:
     filtered = [u for u in all_urls if _is_page_url(u)]
     seen: set[str] = set()
     unique: list[str] = []
-    for u in filtered:
+
+    key_urls = [abs_url(origin, p) for p in (site.key_pages or ["/"])]
+    for u in key_urls:
+        norm = u.rstrip("/")
+        if norm not in seen:
+            seen.add(norm)
+            unique.append(u)
+
+    _BULK_PATTERNS = ("/page/", "/tag/", "/category/", "/author/", "/events/", "/event/", "/archive")
+
+    def _priority(url: str) -> int:
+        path = urlparse(url).path.lower()
+        if path in ("/", ""):
+            return 0
+        depth = path.strip("/").count("/")
+        if depth == 0:
+            return 1
+        if any(pat in path for pat in _BULK_PATTERNS):
+            return 3 + depth
+        return 2 + depth
+
+    remaining = [u for u in filtered if u.rstrip("/") not in seen]
+    remaining.sort(key=_priority)
+
+    for u in remaining:
         norm = u.rstrip("/")
         if norm not in seen:
             seen.add(norm)
@@ -596,7 +623,10 @@ def check_meta_rules(
     if all_metas and pm.meta:
         dupes = [u for u, m in all_metas.items() if m and m == pm.meta and u != pm.url]
         if dupes:
-            results.append(RuleResult("meta-unique", "fail", f"Duplicate meta with: {', '.join(_normalize_path(d) for d in dupes)}", field="meta"))
+            count = len(dupes)
+            examples = ", ".join(_normalize_path(d) for d in dupes[:3])
+            suffix = f" and {count - 3} more" if count > 3 else ""
+            results.append(RuleResult("meta-unique", "fail", f"Duplicate meta shared with {count} page(s): {examples}{suffix}", field="meta"))
 
     # --- OG tags ---
     if pm.meta is not None:
@@ -872,6 +902,18 @@ def markdown_meta_report(
             lines.append(f"| {c.status.upper()} | {c.rule} | {c.field} | {reason} |")
         lines.append("")
 
+    dup_groups = _build_duplicate_groups(results)
+    if dup_groups:
+        lines += ["## Duplicate meta groups", ""]
+        lines.append("| Shared meta (truncated) | Count | Example pages |")
+        lines.append("| --- | --- | --- |")
+        for g in dup_groups:
+            meta_preview = g["meta"][:80].replace("|", "\\|")
+            examples = ", ".join(g["examples"][:3])
+            suffix = f" +{g['count'] - 3} more" if g["count"] > 3 else ""
+            lines.append(f"| {meta_preview} | {g['count']} | {examples}{suffix} |")
+        lines.append("")
+
     lines += [
         "## Manual checks",
         "",
@@ -919,9 +961,9 @@ def write_meta_json(
     suffix = "-metas-proposed" if proposed_file else "-metas"
     path = folder / f"{today}{suffix}.json"
 
-    data = []
+    pages_data = []
     for pm, checks in results:
-        data.append({
+        pages_data.append({
             "url": pm.url,
             "path": _normalize_path(pm.url),
             "title": pm.title,
@@ -939,5 +981,34 @@ def write_meta_json(
             ],
         })
 
-    path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
+    dup_groups = _build_duplicate_groups(results)
+
+    output = {
+        "pages": pages_data,
+        "duplicate_groups": dup_groups,
+    }
+
+    path.write_text(json.dumps(output, indent=1, ensure_ascii=False) + "\n")
     return path
+
+
+def _build_duplicate_groups(
+    results: list[tuple[PageMeta, list[RuleResult]]],
+) -> list[dict]:
+    """Group pages that share the same meta description."""
+    by_meta: dict[str, list[str]] = {}
+    for pm, _ in results:
+        if pm.meta:
+            by_meta.setdefault(pm.meta, []).append(_normalize_path(pm.url))
+    groups = []
+    for meta_text, paths in by_meta.items():
+        if len(paths) < 2:
+            continue
+        examples = paths[:5]
+        groups.append({
+            "meta": meta_text[:200],
+            "count": len(paths),
+            "examples": examples,
+        })
+    groups.sort(key=lambda g: g["count"], reverse=True)
+    return groups

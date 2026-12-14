@@ -76,16 +76,32 @@ def schema_org_validate(url: str) -> dict:
             out,
         ]
         try:
-            subprocess.run(cmd, capture_output=True, text=True, check=False)
+            proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+            if proc.returncode != 0 and not Path(out).exists():
+                return {"error": "validator request failed (curl error)", "types": [], "errors": -1, "warnings": -1}
             raw = Path(out).read_text(encoding="utf-8", errors="replace")
         except OSError as exc:
             return {"error": str(exc), "types": [], "errors": -1, "warnings": -1}
-    if raw.startswith(")]}'"):
-        raw = raw[4:]
+
+    if not raw.strip():
+        return {"error": "validator returned empty response", "types": [], "errors": -1, "warnings": -1}
+
+    for prefix in (")]}'", ")]}'\n"):
+        if raw.startswith(prefix):
+            raw = raw[len(prefix):]
+            break
+
+    raw = raw.lstrip()
+
+    if raw.startswith("<") or raw.startswith("<!"):
+        return {"error": "validator returned HTML (service may be unavailable)", "types": [], "errors": -1, "warnings": -1}
+
     try:
         data = json.loads(raw)
     except json.JSONDecodeError:
-        return {"error": "validator JSON parse failed", "types": [], "errors": -1, "warnings": -1}
+        preview = raw[:200].replace("\n", " ")
+        return {"error": f"validator response not valid JSON: {preview}", "types": [], "errors": -1, "warnings": -1}
+
     if data.get("fetchError"):
         return {
             "error": str(data["fetchError"]),
@@ -545,6 +561,7 @@ def markdown_schema_report(
     checks: list[Check],
     fetched: list[tuple[str, str, Fetch]],
     validator_notes: str = "",
+    command: str = "aeo-audit",
 ) -> str:
     today = date.today().isoformat()
     lines = [
@@ -591,7 +608,7 @@ def markdown_schema_report(
         "",
         "## After apply",
         "",
-        "Re-run `aeo-audit schema "
+        f"Re-run `{command} schema "
         + site.slug
         + " --write` and re-open both tools. Do not call schema done on extraction only.",
         "",
@@ -604,11 +621,12 @@ def write_schema_report(
     checks: list[Check],
     fetched: list[tuple[str, str, Fetch]],
     validator_notes: str = "",
+    command: str = "aeo-audit",
 ) -> Path:
     folder = data_root() / "reports" / site.slug
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{date.today().isoformat()}-schema.md"
-    path.write_text(markdown_schema_report(site, checks, fetched, validator_notes))
+    path.write_text(markdown_schema_report(site, checks, fetched, validator_notes, command=command))
     return path
 
 
