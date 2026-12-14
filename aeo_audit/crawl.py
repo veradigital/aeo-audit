@@ -173,17 +173,30 @@ def _is_allowed_by_robots(robots_body: str, path: str) -> bool:
     return not disallowed
 
 
-def crawl_page(url: str) -> PageData:
+def crawl_page(url: str, retries: int = 2) -> PageData:
     f = fetch(url)
 
     if f.status == 0 or (f.error and not f.body.strip()):
-        return PageData(
-            url=url,
-            status=f.status,
-            final_url=f.final_url,
-            fetch_error=f.error or f"HTTP {f.status}",
-            body="",
-        )
+        for attempt in range(retries):
+            time.sleep(1 + attempt)
+            f = fetch(url)
+            if f.status != 0 and f.body.strip():
+                break
+        if f.status == 0 or (f.error and not f.body.strip()):
+            return PageData(
+                url=url,
+                status=f.status,
+                final_url=f.final_url,
+                fetch_error=f.error or f"HTTP {f.status}",
+                body="",
+            )
+
+    if 200 <= f.status < 400 and not f.body.strip():
+        for attempt in range(retries):
+            time.sleep(1 + attempt)
+            f = fetch(url)
+            if f.body.strip():
+                break
 
     title = first_tag(f.body, r"<title[^>]*>(.*?)</title>")
     meta = first_tag(f.body, r'<meta[^>]+name=["\']description["\'][^>]+content=["\'](.*?)["\']')
