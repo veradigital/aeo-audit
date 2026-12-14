@@ -27,7 +27,7 @@ The on-page commands run with no key. If a key in `.env` is set, run the matchin
 | If this is set | Run | What improves |
 | --- | --- | --- |
 | `PSI_API_KEY` | `aeo-audit recommend`, or `aeo-fleet psi` when that CLI is installed | Mobile and desktop speed, and a speed note on the recommendation list |
-| `GSC_SERVICE_ACCOUNT_JSON` or `GSC_SERVICE_ACCOUNT_FILE` | `aeo-fleet gsc` | Queries, clicks, click-through rate, position, and low-click pages |
+| `GSC_SERVICE_ACCOUNT_JSON` or `GSC_SERVICE_ACCOUNT_FILE` | `aeo-fleet gsc` | Queries, clicks, CTR, and position. Also generative AI page clicks, impressions, and CTR for web text and web multimodal, with no queries or position on that slice |
 | `GBP_SERVICE_ACCOUNT_JSON`, `GBP_SERVICE_ACCOUNT_FILE`, or `GBP_OAUTH_TOKEN` | `aeo-fleet gbp` | Listing views, clicks, calls, direction requests, and reviews |
 | Any of `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`, `PERPLEXITY_API_KEY` | `aeo-fleet ai-check` | Whether each engine names the company and cites the site URL. One key is enough. |
 | `GOOGLE_PLACES_API_KEY` | `aeo-fleet competitor` | Nearby places. The public competitor crawl still runs with no key. |
