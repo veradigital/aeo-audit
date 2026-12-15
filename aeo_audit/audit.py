@@ -28,7 +28,9 @@ SEARCH_BOTS = (
     "Perplexity-User",
 )
 
-# Training opt-out. Blocking these does not remove Google AI Overviews.
+# Training and non-Search grounding opt-outs. Blocking these does not remove
+# Google Search, AI Overviews, or AI Mode. Google-Extended also limits
+# grounding in products such as the Gemini app.
 TRAINING_BOTS = (
     "GPTBot",
     "ClaudeBot",
@@ -285,7 +287,7 @@ def _ai_bots_check(robots: Fetch) -> Check:
             "Answer crawlers allowed",
             "Blocked: " + ", ".join(search_blocked),
             "These crawlers fetch pages for ChatGPT, Claude, or Perplexity answers. A sitewide Disallow hides the brand in that engine. User-agent: * with Disallow: / blocks them too.",
-            "Remove the block unless compliance requires it. A block on GPTBot, ClaudeBot, or Google-Extended only limits training. It does not remove the site from Google AI Overviews.",
+            "Remove the block unless compliance requires it. A block on GPTBot or ClaudeBot limits training. A block on Google-Extended limits training and grounding in non-Search products such as the Gemini app. None of those remove the site from Google Search, AI Overviews, or AI Mode.",
         )
     if training_blocked:
         return Check(
@@ -293,8 +295,8 @@ def _ai_bots_check(robots: Fetch) -> Check:
             "warn",
             "Training crawlers",
             "Blocked: " + ", ".join(training_blocked),
-            "GPTBot, ClaudeBot, and Google-Extended limit model training. They do not control Google AI Overviews or whether ChatGPT can fetch the page.",
-            "Leave the block if the training opt-out is intentional.",
+            "GPTBot and ClaudeBot limit model training. Google-Extended limits training and grounding in non-Search products such as the Gemini app. None of these remove the site from Google Search, AI Overviews, or AI Mode, and they do not decide whether ChatGPT can fetch the page. The Search Console generative AI setting is the AI Overviews switch.",
+            "Leave the block if that opt-out is intentional. Do not add Google-Extended to leave AI Overviews.",
         )
     return Check("ai-bots", "pass", "Answer crawlers allowed", "Search crawlers are not blocked")
 

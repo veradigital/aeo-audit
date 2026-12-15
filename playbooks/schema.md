@@ -22,6 +22,10 @@ CLI: `aeo-audit schema SITE --write` extracts JSON-LD, POSTs each 200 URL to the
 
 Google dropped **FAQ rich results** in May 2026. AI Overviews and AI Mode do not require `FAQPage`, `llms.txt`, or any special AI markup. Keep one `FAQPage` when the questions are visible, so the JSON-LD matches the page and other answer engines can quote it. Do not add a second FAQPage on the same URL. Do not treat a Rich Results Test “no FAQ detected” as a reason to invent extra schema for Google AI.
 
+### Paywalled pages
+
+A paywalled page can still show a snippet in AI Overviews and AI Mode when it uses paywalled structured data together with `data-nosnippet` or `max-snippet`. Do not replace that pair with `nosnippet` or `max-snippet:0`. The control list is [Control how your content is used for generative AI at Google](https://developers.google.com/search/docs/fundamentals/gen-ai-controls).
+
 `SoftwareApplication` rich results require `name` + `offers.price`. If the product is paid and there is no public price, **do not invent $0 or a dollar amount**. Emit SoftwareApplication with name, description, url, category, and `offers.url` pointing at the contact/demo page. Expect a Rich Results warning on price; that is acceptable. The type still helps AI resolve the product.
 
 Never emit `aggregateRating` from copied reviews.
